@@ -678,7 +678,7 @@ struct HarborGeneralPage: View {
             HarborSettingsSectionLabel(title: "菜单栏")
             HarborSettingsGroup {
                 HarborSettingsRow(title: "菜单栏图标",
-                                  help: "有在线设备的当前电量低于 20% 时，黑白图标显示三角警示，彩色图标变为蜜桃红。") {
+                                  help: "可选黑白、彩色或仿系统样式的本机电量图标。非本机样式下有在线设备低于 20% 时会显示警示。") {
                     HarborSegmented(items: MenuBarIconStyle.allCases,
                                     selection: Binding(get: { store.menuBarIconStyle },
                                                        set: { store.setMenuBarIconStyle($0) }),

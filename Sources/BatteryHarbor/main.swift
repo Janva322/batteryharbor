@@ -203,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let engine = BatteryEngine(waitForInputMonitoring: true)
     private let displays = DisplayController()
     private let bluetooth = BluetoothBattery()
+    private let macBattery = MacBatteryMonitor()
     private let appearance = AppearanceStore(readingDefaults: true)
     private let router = AppRouter()
     private let updates = UpdateStore.shared
@@ -234,6 +235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                               name: NSWorkspace.didWakeNotification, object: nil)
         engine.start()
         displays.start()
+        macBattery.start()
         LoginItem.applyStoredPreference()
         AppearanceModeApplier.apply(appearance.mode)
 
@@ -243,15 +245,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.target = self
             button.action = #selector(togglePanel)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            statusIconCancellable = store.$menuBarIconStyle.combineLatest(store.$wireless, store.$bluetooth)
-                .map { style, wireless, bluetooth in
-                    MenuBarIcon(style: style, status: PanelBatteryStatus(devices: wireless + bluetooth))
-                }
-                .removeDuplicates()
-                .sink { [weak button] icon in
-                    button?.image = icon.image
-                    button?.setAccessibilityLabel(icon.needsCharge ? "BatteryHarbor，设备电量低于 20%" : "BatteryHarbor")
-                }
+            statusIconCancellable = Publishers.CombineLatest4(
+                store.$menuBarIconStyle,
+                store.$wireless,
+                store.$bluetooth,
+                macBattery.$state
+            )
+            .map { style, wireless, bluetooth, macState in
+                MenuBarIcon(style: style, status: PanelBatteryStatus(devices: wireless + bluetooth), macBattery: macState)
+            }
+            .removeDuplicates()
+            .sink { [weak self, weak button] icon in
+                self?.statusItem.length = icon.usesVariableLength ? NSStatusItem.variableLength : NSStatusItem.squareLength
+                button?.image = icon.image
+                button?.setAccessibilityLabel(icon.accessibilityLabel)
+            }
         }
         updates.start()
         updateCancellable = updates.objectWillChange.sink { [weak self] _ in
@@ -393,6 +401,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.stop()
         displays.stop()
         bluetooth.stop()
+        macBattery.stop()
     }
 
     private func refreshUpdateIndicators() {

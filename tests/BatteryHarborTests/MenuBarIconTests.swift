@@ -33,8 +33,54 @@ final class MenuBarIconTests: XCTestCase {
         }
     }
 
+    @MainActor func testMacBatteryStyleAdaptsWidthTemplateAndAlertColors() async throws {
+        let unplugged = MacBatteryState(percent: 80, isCharging: false, isPluggedIn: false, isCharged: false, isLowPowerMode: false)
+        let plugged = MacBatteryState(percent: 80, isCharging: false, isPluggedIn: true, isCharged: false, isLowPowerMode: false)
+        let fullPlugged = MacBatteryState(percent: 100, isCharging: false, isPluggedIn: true, isCharged: true, isLowPowerMode: false)
+        let lowBattery = MacBatteryState(percent: 15, isCharging: false, isPluggedIn: false, isCharged: false, isLowPowerMode: false)
+        let lowPowerMode = MacBatteryState(percent: 50, isCharging: false, isPluggedIn: false, isCharged: false, isLowPowerMode: true)
+
+        let unpluggedIcon = MenuBarIcon(style: .macBattery, status: .healthy, macBattery: unplugged)
+        let pluggedIcon = MenuBarIcon(style: .macBattery, status: .healthy, macBattery: plugged)
+        let fullIcon = MenuBarIcon(style: .macBattery, status: .healthy, macBattery: fullPlugged)
+        let lowIcon = MenuBarIcon(style: .macBattery, status: .healthy, macBattery: lowBattery)
+        let lpmIcon = MenuBarIcon(style: .macBattery, status: .healthy, macBattery: lowPowerMode)
+        let missingIcon = MenuBarIcon(style: .macBattery, status: .healthy, macBattery: nil)
+
+        XCTAssertTrue(unpluggedIcon.usesVariableLength)
+        XCTAssertTrue(pluggedIcon.usesVariableLength)
+        XCTAssertFalse(missingIcon.usesVariableLength)
+
+        let unpluggedImg = try XCTUnwrap(unpluggedIcon.image)
+        let pluggedImg = try XCTUnwrap(pluggedIcon.image)
+        let fullImg = try XCTUnwrap(fullIcon.image)
+        let lowImg = try XCTUnwrap(lowIcon.image)
+        let lpmImg = try XCTUnwrap(lpmIcon.image)
+        let missingImg = try XCTUnwrap(missingIcon.image)
+
+        XCTAssertTrue(unpluggedImg.isTemplate)
+        XCTAssertTrue(pluggedImg.isTemplate)
+        XCTAssertTrue(fullImg.isTemplate)
+        XCTAssertFalse(lowImg.isTemplate)
+        XCTAssertFalse(lpmImg.isTemplate)
+        XCTAssertTrue(missingImg.isTemplate)
+
+        XCTAssertGreaterThan(unpluggedImg.size.width, 18)
+        XCTAssertGreaterThan(pluggedImg.size.width, unpluggedImg.size.width)
+        XCTAssertGreaterThan(fullImg.size.width, pluggedImg.size.width)
+
+        let dark = try XCTUnwrap(NSAppearance(named: .darkAqua))
+        let light = try XCTUnwrap(NSAppearance(named: .aqua))
+        XCTAssertTrue(try containsColor(in: lowImg, appearance: dark, color: NSColor(hex: 0xFF453A)))
+        XCTAssertTrue(try containsColor(in: lowImg, appearance: light, color: NSColor(hex: 0xFF3B30)))
+        XCTAssertTrue(try containsColor(in: lpmImg, appearance: dark, color: NSColor(hex: 0xFFD60A)))
+        XCTAssertTrue(try containsColor(in: lpmImg, appearance: light, color: NSColor(hex: 0xF5B800)))
+    }
+
     @MainActor private func containsColor(in image: NSImage, appearance: NSAppearance, color: NSColor) throws -> Bool {
-        let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 36, pixelsHigh: 36,
+        let width = max(36, Int(ceil(image.size.width * 2)))
+        let height = max(36, Int(ceil(image.size.height * 2)))
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height,
                                                     bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
                                                     isPlanar: false, colorSpaceName: .deviceRGB,
                                                     bytesPerRow: 0, bitsPerPixel: 0))
@@ -42,7 +88,7 @@ final class MenuBarIconTests: XCTestCase {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = context
         appearance.performAsCurrentDrawingAppearance {
-            image.draw(in: NSRect(x: 0, y: 0, width: 36, height: 36))
+            image.draw(in: NSRect(x: 0, y: 0, width: width, height: height))
         }
         NSGraphicsContext.restoreGraphicsState()
 
