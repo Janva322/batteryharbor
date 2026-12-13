@@ -782,16 +782,18 @@ public final class BatteryEngine: @unchecked Sendable {
             problem = .init(.noResponse, "标准 HID 电量字段暂无可读值；请唤醒设备后重试")
         case .razer:
             guard let transaction = profile.transaction else { return }
-            if let query = Razer.query(transaction: transaction, command: 0x80),
-               let reply = channel.exchange(reportID: 0, payload: query, match: { _, _ in true }).map({ $0.data }),
-               let level = Razer.decode(reply, transaction: transaction, command: 0x80) {
-                let chargeQuery = Razer.query(transaction: transaction, command: 0x84) ?? Data()
-                let chargeReply = channel.exchange(reportID: 0, payload: chargeQuery, match: { _, _ in true })?.data
-                let charge = chargeReply.flatMap { Razer.decode($0, transaction: transaction, command: 0x84) }
-                if let charge {
+            let reply = razerFeatureQuery(channel, transaction: transaction, command: 0x80)
+            if let level = Razer.decode(reply, transaction: transaction, command: 0x80) {
+                let chargeReply = razerFeatureQuery(channel, transaction: transaction, command: 0x84)
+                if let charge = chargeReply.flatMap({ Razer.decode($0, transaction: transaction, command: 0x84) }) {
                     reading = BatteryReading(percent: level, charging: charge != 0,
                                              full: level == 100 && charge == 0)
+                } else {
+                    // Keep the battery level even when the optional charging status query does not answer.
+                    reading = BatteryReading(percent: level)
                 }
+            } else if reply != nil {
+                problem = .init(.noResponse, "接收器已应答但设备休眠或未就绪，稍后自动重试")
             }
         case .compx:
             let result = compxBattery(channel)
@@ -884,6 +886,16 @@ public final class BatteryEngine: @unchecked Sendable {
             let detail = "未收到有效电量（\(String(format: "0x%08x", channel.lastError))）；请唤醒设备或关闭占用接收器的网页驱动"
             recordObservation(physical: physical, link: observedLink, problem: problem ?? .init(.noResponse, detail))
         }
+    }
+
+    private func razerFeatureQuery(_ channel: BudgetedReceiverChannel, transaction: UInt8, command: UInt8) -> Data? {
+        guard let query = Razer.query(transaction: transaction, command: command) else { return nil }
+        var reply = channel.featureQuery(query, reportID: 0, delay: 0.08)
+        // Status 0x01 means the dongle is still waiting on the wireless peripheral; retry once.
+        if Razer.status(reply) == 0x01 {
+            reply = channel.featureQuery(query, reportID: 0, delay: 0.12)
+        }
+        return reply
     }
 
     /// Only a validated negative link reply establishes that the peripheral is offline.

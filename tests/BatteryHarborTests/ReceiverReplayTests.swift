@@ -204,4 +204,63 @@ final class ReceiverReplayTests: XCTestCase {
             XCTAssertTrue(channel.operations.isEmpty)
         }
     }
+
+    private func razerEndpoint(channel: ReplayReceiverChannel) -> ReceiverEndpoint {
+        let info = HIDDeviceInfo(vendorID: 0x1532, productID: 0x00a6, product: "Razer Viper V2 Pro",
+                               usagePage: 0x0001, usage: 2, locationID: 51445760, interfaceNumber: 0)
+        return ReceiverEndpoint(info: info, makeChannel: { channel })
+    }
+
+    private func razerReply(transaction: UInt8 = 0x1f, command: UInt8, status: UInt8 = 0x02, value: UInt8 = 0) -> Data {
+        var bytes = [UInt8](Razer.query(transaction: transaction, command: command)!)
+        bytes[0] = status
+        bytes[9] = value
+        bytes[88] = 0
+        for index in 2..<88 { bytes[88] ^= bytes[index] }
+        return Data(bytes)
+    }
+
+    func testRazerUsesFeatureReportsForBatteryAndCharging() throws {
+        let channel = ReplayReceiverChannel()
+        channel.featureQueryResponse = { _, query in
+            switch query[7] {
+            case 0x80: return self.razerReply(command: 0x80, value: 0xab)
+            case 0x84: return self.razerReply(command: 0x84, value: 1)
+            default: return nil
+            }
+        }
+        let engine = engine(for: razerEndpoint(channel: channel), clock: ReplayReceiverClock())
+
+        engine.pollOnce()
+
+        let sample = try XCTUnwrap(engine.snapshot.first?.sample)
+        XCTAssertEqual(sample.percent, 67)
+        XCTAssertEqual(sample.charging, true)
+        XCTAssertEqual(channel.operations.count, 2)
+    }
+
+    func testRazerRetriesBusyFeatureReplyAndKeepsLevelWhenChargeQueryFails() throws {
+        let channel = ReplayReceiverChannel()
+        var levelCalls = 0
+        channel.featureQueryResponse = { _, query in
+            switch query[7] {
+            case 0x80:
+                levelCalls += 1
+                if levelCalls == 1 { return self.razerReply(command: 0x80, status: 0x01, value: 0) }
+                return self.razerReply(command: 0x80, status: 0x02, value: 255)
+            case 0x84:
+                return nil
+            default:
+                return nil
+            }
+        }
+        let engine = engine(for: razerEndpoint(channel: channel), clock: ReplayReceiverClock())
+
+        engine.pollOnce()
+
+        let sample = try XCTUnwrap(engine.snapshot.first?.sample)
+        XCTAssertEqual(levelCalls, 2)
+        XCTAssertEqual(sample.percent, 100)
+        XCTAssertNil(sample.charging)
+    }
 }

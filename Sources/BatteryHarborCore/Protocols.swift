@@ -280,6 +280,13 @@ public enum Razer {
         for index in 2..<88 { packet[88] ^= packet[index] }
         return Data(packet)
     }
+    /// Returns the Razer status byte (`0x01` busy, `0x02` success, `0x03` failure, `0x04` timeout, `0x05` unsupported).
+    public static func status(_ report: Data?) -> UInt8? {
+        guard var payload = report.map(bytes), !payload.isEmpty else { return nil }
+        if payload.count == 91 && payload[0] == 0 { payload.removeFirst() }
+        guard payload.count == 90 else { return nil }
+        return payload[0]
+    }
     public static func decode(_ report: Data?, transaction: UInt8, command: UInt8) -> Int? {
         guard command == 0x80 || command == 0x84, var payload = report.map(bytes), !payload.isEmpty else { return nil }
         if payload.count == 91 && payload[0] == 0 { payload.removeFirst() }

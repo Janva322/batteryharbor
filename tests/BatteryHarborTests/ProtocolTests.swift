@@ -226,6 +226,13 @@ final class ProtocolTests: XCTestCase {
         expect(Razer.decode(Data(charge), transaction: 0x9f, command: 0x84) == 1, "Razer keyboard charging reply")
         charge[9] = 2; charge[88] ^= 3
         expect(Razer.decode(Data(charge), transaction: 0x9f, command: 0x84) == nil, "Razer unknown charging state rejected")
+
+        var busy = [UInt8](query)
+        busy[0] = 1
+        expect(Razer.status(Data(busy)) == 0x01, "Razer 90-byte status byte extracted")
+        expect(Razer.status(Data([0] + reply)) == 0x02, "Razer 91-byte status byte with leading report ID extracted")
+        busy[0] = 3
+        expect(Razer.status(Data(busy)) == 0x03, "Razer failure status byte extracted")
     }
 
     func testKeychron() {
