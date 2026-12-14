@@ -471,12 +471,21 @@ public enum StandardBattery {
     /// treat a truncated response containing only the ID as a battery reading.
     static func read(_ field: Field, from channel: any ReceiverChannel) -> BatteryReading? {
         guard field.isFeature else { return nil }
-        // A numbered report carries its ID first; the value follows in little-endian byte order.
+        // A numbered report includes its ID before the payload; reject a truncated ID-only reply.
         let idBytes = field.reportID == 0 ? 0 : 1
         let byteCount = idBytes + field.byteCount
         guard let report = channel.readFeatureReport(reportID: field.reportID, byteCount: byteCount),
-              report.count == byteCount, field.reportID == 0 || report.first == field.reportID else { return nil }
-        let payload = [UInt8](report.dropFirst(idBytes))
+              report.count == byteCount else { return nil }
+        return decodeReport(report, field: field)
+    }
+
+    public static func decodeReport(_ report: Data, field: Field) -> BatteryReading? {
+        // Numbered reports may arrive with or without the leading report ID depending on transport.
+        var payload = [UInt8](report)
+        if field.reportID != 0, payload.count == field.byteCount + 1 {
+            guard payload[0] == field.reportID else { return nil }
+            payload.removeFirst()
+        }
         guard payload.count == field.byteCount else { return nil }
         var raw = 0
         for (index, byte) in payload.enumerated() { raw |= Int(byte) << (8 * index) }
@@ -491,21 +500,31 @@ public enum StandardBattery {
     /// of re-implementing item parsing. That also removes two coverage holes the hand-written
     /// parser had: a field wider than 8 bits, and a logical range that does not start at zero.
     public static func field(from elements: [HIDElementInfo]) -> Field? {
+        selectField(from: elements, includeInput: false)
+    }
+
+    /// Accepts either Input or Feature standard battery fields (used by Classic Bluetooth HID
+    /// peripherals that expose `Battery Strength` as an Input report).
+    public static func inputOrFeatureField(from elements: [HIDElementInfo]) -> Field? {
+        selectField(from: elements, includeInput: true)
+    }
+
+    private static func selectField(from elements: [HIDElementInfo], includeInput: Bool) -> Field? {
         // Prefer the documented order: Battery Strength first, then Relative State of Charge.
         // More than one candidate means the device is ambiguous about which byte is the level,
         // and guessing is worse than declining.
         var candidates: [(Field, Int)] = []
-        for element in elements where element.isFeature {
+        for element in elements where includeInput || element.isFeature {
             guard let label = label(page: element.usagePage, usage: element.usage),
                   element.reportCount == 1,
-                  // The payload is one Feature report; a wider field than the report cannot be
+                  // The payload is one report; a wider field than the report cannot be
                   // read by the transport this fallback uses.
                   element.reportSize == 8 || element.reportSize == 16,
                   element.logicalMaximum > element.logicalMinimum else { continue }
             let field = Field(usagePage: element.usagePage, usage: element.usage, label: label,
                               reportID: element.reportID, logicalMax: element.logicalMaximum,
                               logicalMin: element.logicalMinimum, reportSize: element.reportSize,
-                              isFeature: true)
+                              isFeature: element.isFeature)
             let priority = usages.firstIndex { $0.page == element.usagePage && $0.usage == element.usage } ?? usages.count
             candidates.append((field, priority))
         }

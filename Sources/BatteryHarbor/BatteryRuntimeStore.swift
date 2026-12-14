@@ -15,7 +15,7 @@ struct EarbudLevels: Equatable {
 /// Sensor publications update the model. Rendering a row only looks up its last result.
 @MainActor
 final class BatteryRuntimeStore {
-    enum Source: String, Codable { case receiver, ble, apple }
+    enum Source: String, Codable { case receiver, ble, apple, classicHID }
     private enum Part: String, Codable { case device, left, right }
     private struct Key: Hashable, Codable {
         let source: Source

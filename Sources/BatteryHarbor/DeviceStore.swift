@@ -289,6 +289,7 @@ final class DeviceStore: ObservableObject {
     private let engine: BatteryEngine?
     private let displayController: DisplayController?
     private let bluetoothBattery: BluetoothBattery?
+    private let classicBluetoothHID: ClassicBluetoothHIDBattery?
     private let appleBattery = AppleBatteryScanner()
     private let isDemo: Bool
     /// Attached by `AppDelegate` only in the real app bundle; nil in demo/headless modes.
@@ -311,6 +312,8 @@ final class DeviceStore: ObservableObject {
         self.engine = engine
         self.displayController = displayController
         self.bluetoothBattery = bluetoothBattery
+        let classicHID = ClassicBluetoothHIDBattery()
+        self.classicBluetoothHID = classicHID
         self.isDemo = false
         menuBarIconStyle = Preferences.menuBarIconStyle.flatMap(MenuBarIconStyle.init(rawValue:)) ?? .monochrome
         Preferences.migrateHiddenDevicesIfNeeded()
@@ -335,6 +338,14 @@ final class DeviceStore: ObservableObject {
                                       deleted: Preferences.deletedDevices)
             self.reload()
         }.store(in: &subscriptions)
+        classicHID.$devices.receive(on: RunLoop.main).sink { [weak self] devices in
+            guard let self else { return }
+            self.runtimeStore?.update(devices, source: .classicHID,
+                                      maxGap: 3 * ClassicBluetoothHIDBattery.pollInterval,
+                                      deleted: Preferences.deletedDevices)
+            self.reload()
+        }.store(in: &subscriptions)
+        classicHID.start()
         reload()
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.reload() }
@@ -347,6 +358,7 @@ final class DeviceStore: ObservableObject {
         engine = nil
         displayController = nil
         bluetoothBattery = nil
+        classicBluetoothHID = nil
         isDemo = true
         runtimeStore = nil
         DemoData.apply(to: self, scene: scene)
@@ -468,12 +480,17 @@ final class DeviceStore: ObservableObject {
         }
     }
 
-    private func bluetoothDevices() -> [UIDevice] {
-        Self.mergeBluetoothDevices(ble: Self.bleDevices(bluetoothBattery?.snapshot ?? [], state: bluetoothScanState),
-                                   system: appleBattery.devices)
+    func stopAuxiliaryMonitors() {
+        classicBluetoothHID?.stop()
     }
 
-    static func mergeBluetoothDevices(ble: [UIDevice], system: [UIDevice]) -> [UIDevice] {
+    private func bluetoothDevices() -> [UIDevice] {
+        Self.mergeBluetoothDevices(ble: Self.bleDevices(bluetoothBattery?.snapshot ?? [], state: bluetoothScanState),
+                                   system: appleBattery.devices,
+                                   classicHID: classicBluetoothHID?.devices ?? [])
+    }
+
+    static func mergeBluetoothDevices(ble: [UIDevice], system: [UIDevice], classicHID: [UIDevice] = []) -> [UIDevice] {
         // Personal devices are never BLE accessories. `BluetoothBattery` already filters
         // them, but this second gate keeps an old cached row from surfacing if the scanner
         // is in its permissive bootstrap state.
@@ -497,6 +514,18 @@ final class DeviceStore: ObservableObject {
                 rows.append(fallback)
             }
         }
+
+        for device in classicHID {
+            let name = AppleDeviceClassifier.normalizedName(device.name)
+            guard !primaryNames.contains(name) else { continue }
+            let matches = rows.indices.filter { AppleDeviceClassifier.normalizedName(rows[$0].name) == name }
+            if let index = matches.first {
+                guard matches.count == 1, rows[index].currentBatteryPercent == nil else { continue }
+                rows[index] = device
+            } else {
+                rows.append(device)
+            }
+        }
         return rows
     }
 
@@ -517,8 +546,10 @@ final class DeviceStore: ObservableObject {
             guard deleted[device.id] == nil else { return nil }
             var copy = device
             if let runtimeStore, device.kind != .display, !device.viaAccessoryPower {
-                let source: BatteryRuntimeStore.Source = device.kind == .wireless ? .receiver
-                    : device.id.hasPrefix("apple:") ? .apple : .ble
+                let source: BatteryRuntimeStore.Source = if device.kind == .wireless { .receiver }
+                    else if device.id.hasPrefix("apple:") { .apple }
+                    else if device.id.hasPrefix("bthid:") { .classicHID }
+                    else { .ble }
                 copy.runtime = runtimeStore.result(for: device, source: source)
             }
             if let name = names[device.id], !name.isEmpty { copy.name = name }
@@ -664,6 +695,7 @@ final class DeviceStore: ObservableObject {
         engine?.kick()
         displayController?.refreshControls()
         refreshBluetoothIfAllowed(force: true)
+        classicBluetoothHID?.refresh()
         appleBattery.refreshNow()
         reload()
     }
@@ -693,6 +725,7 @@ final class DeviceStore: ObservableObject {
     private func performBluetoothRefresh() {
         guard !isDemo else { return }
         refreshBluetoothIfAllowed(force: true)
+        classicBluetoothHID?.refresh()
         appleBattery.refreshNow()
         reload()
     }

@@ -485,6 +485,22 @@ final class ProtocolTests: XCTestCase {
         expect(StandardBattery.percent(raw: 0, logicalMax: 0) == nil, "empty range refused")
     }
 
+    func testStandardBatteryInputOrFeatureFieldAndDecodeReport() throws {
+        let keychronElement = HIDElementInfo(usagePage: 0x0006, usage: 0x0020, reportID: 3,
+                                             reportSize: 8, reportCount: 1,
+                                             logicalMinimum: 0, logicalMaximum: 100, isFeature: false)
+        XCTAssertNil(StandardBattery.field(from: [keychronElement]))
+        let field = try XCTUnwrap(StandardBattery.inputOrFeatureField(from: [keychronElement]))
+        XCTAssertEqual(field.reportID, 3)
+        XCTAssertFalse(field.isFeature)
+
+        XCTAssertEqual(StandardBattery.decodeReport(Data([0x03, 75]), field: field)?.percent, 75)
+        XCTAssertEqual(StandardBattery.decodeReport(Data([75]), field: field)?.percent, 75)
+        XCTAssertNil(StandardBattery.decodeReport(Data([0x04, 75]), field: field))
+        XCTAssertNil(StandardBattery.decodeReport(Data([0x03, 101]), field: field))
+        XCTAssertNil(StandardBattery.decodeReport(Data(), field: field))
+    }
+
     /// Logitech 0x1004/0x1000 status: 1/2/4 are charging, 3 is full, 5..7 are error states
     /// that must never be published as a level.
     func testLogitechChargingStatusCoverage() {

@@ -402,6 +402,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         displays.stop()
         bluetooth.stop()
         macBattery.stop()
+        store.stopAuxiliaryMonitors()
     }
 
     private func refreshUpdateIndicators() {

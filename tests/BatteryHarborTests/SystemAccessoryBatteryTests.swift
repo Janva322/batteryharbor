@@ -87,6 +87,29 @@ final class SystemAccessoryBatteryTests: XCTestCase {
         var another = ble
         another.id = "bt:other-headset"
         XCTAssertEqual(DeviceStore.mergeBluetoothDevices(ble: [ble, another], system: fallback), [ble, another])
+
+        let keychron = UIDevice(
+            id: "bthid:keychron k2",
+            kind: .bluetooth,
+            name: "Keychron K2",
+            category: "Keyboard",
+            status: "已连接 · 经典蓝牙 HID",
+            percent: 75,
+            charging: nil,
+            full: nil,
+            fresh: true,
+            connected: true,
+            mapped: false,
+            selectable: false,
+            updated: Date(),
+            brightness: nil,
+            volume: nil,
+            brightnessEnabled: false,
+            volumeEnabled: false,
+            scanning: false
+        )
+        let merged = DeviceStore.mergeBluetoothDevices(ble: [ble], system: [], classicHID: [keychron])
+        XCTAssertEqual(merged.map(\.id), [ble.id, keychron.id])
     }
 
     func testOnlyAnAdvertisementWithCurrentLevelsReplacesAccessoryPower() throws {
