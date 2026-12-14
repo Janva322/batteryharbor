@@ -71,16 +71,16 @@ class CompatibilityDocumentTests(unittest.TestCase):
         self.assertIn("protocol `razer`", result.stderr)
 
     def test_a_wrong_record_count_for_a_family_fails(self):
-        self.rewrite("| Razer HyperSpeed | `razer` | 18 |", "| Razer HyperSpeed | `razer` | 17 |")
+        self.rewrite("| Razer HyperSpeed | `razer` | 19 |", "| Razer HyperSpeed | `razer` | 18 |")
         result = self.check()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("says 17 records for razer", result.stderr)
+        self.assertIn("says 18 records for razer", result.stderr)
 
     def test_a_stale_headline_number_fails(self):
-        self.rewrite("**62** 条识别规则", "**61** 条识别规则")
+        self.rewrite("**63** 条识别规则", "**62** 条识别规则")
         result = self.check()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("the stats line says 61", result.stderr)
+        self.assertIn("the stats line says 62", result.stderr)
 
     def test_a_stale_english_readme_number_fails(self):
         target = self.tmp / "README.en.md"

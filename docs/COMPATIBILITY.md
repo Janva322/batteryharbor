@@ -6,7 +6,7 @@
 - 各厂商的帧格式、校验方式和踩坑记录在 [PROTOCOL-REFERENCE.md](PROTOCOL-REFERENCE.md)。
 - 这里只放**实测结论**：谁测过、测出了什么、还有哪些从没上过真机。
 
-当前：**14** 组实测（**11** 台设备）· **62** 条识别规则 · **19** 个协议族
+当前：**14** 组实测（**11** 台设备）· **63** 条识别规则 · **19** 个协议族
 
 > 想查自己的设备行不行 → 按 VID:PID 看 [§3](#3-已实机验证) 和 [§4](#4-代码支持待实机)。
 > 没找到也不影响用 → 先看 [§5 盲区](#5-已知不支持与盲区)，再按 [§6](#6-提交一份实测不需要会写代码) 提一份，10 分钟。
@@ -83,7 +83,7 @@ iPhone / iPad / Watch 是另一条路径：iPhone / iPad 在 `system_profiler` �
 | Logitech HID++ 2.0 | `logitech` | 3 | `046d:c52b` `c532` `c539` `c548` `c53f` `c54d`，以及 `046d:*` 产品名规则 | Unifying / Bolt / LIGHTSPEED / Superstrike；G 系列与 MX 系列 | ✅ 部分实机 |
 | Compx | `compx` | 11 | `3554:f508` `f509` `f58a` `f505` `f523`；`373b:1085` `101a` `101b` `11d9`；`3710:5406`；`1b1c:2b2a`；`3770:0200` | Pulsar / VXE / VGN / ATK / Teevolution / Corsair SABRE v2 PRO / Hitscan | ✅ 部分实机 |
 | Evision 平台 | `atkKeyboard` | 3 | `320f:5088`（31 字节与 63 字节两种固件） | VGN S99、ATK V75X，及共用 `0x320F` 的 CIDOO / IQUNIX / Ajazz / EPOMAKER | ✅ 部分实机 |
-| Razer HyperSpeed | `razer` | 18 | `1532:025c` `0271` `02ba` `02d5` `0290` `0296` `00a6` `00c1` `00b7` `00c5` `00e6` `00f0` `00ab` `00cd` `00d7` `00b0` `009f` `00bf` | 黑寡妇 V3/V4、噬魂金蝎 V2 Pro、毒蝰 V2/V3/V4、蝰蛇 V3/V4、巴塞利斯 V3、眼镜蛇 Pro | ⚪ 仅代码 |
+| Razer HyperSpeed | `razer` | 19 | `1532:025c` `0271` `02ba` `02d5` `0290` `0296` `00a6` `00c1` `00b7` `00c5` `00e6` `00f0` `00ab` `00cd` `00d7` `00b0` `00db` `009f` `00bf` | 黑寡妇 V3/V4、噬魂金蝎 V2 Pro、毒蝰 V2/V3/V4、蝰蛇 V3/V4、巴塞利斯 V3、眼镜蛇 Pro、眼镜蛇极速版 | ⚪ 仅代码 |
 | SteelSeries | `steelSeries` | 3 | `1038:1838` `1878` `1852` `185c` `1860` `1858` `1874` | Aerox 3 / 5 / 9 Wireless、Prime 系列 | ⚪ 仅代码 |
 | Keychron Ultra-Link | `keychron` | 1 | `3434:d028` | Ultra-Link 8K（M5 / M6 8K） | ⚪ 仅代码 |
 | Keychron Link | `keychronLink` | 1 | `3434:d030` `d031` | K3 Max 等 Link 接收器 | ⚠️ 实机只报在线 |

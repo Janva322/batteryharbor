@@ -158,6 +158,8 @@ final class RegistryDecisionTests: XCTestCase {
                                                  page: 0xff00, usage: 1, interface: 2)))
         cases.append(("razer viper v3 pro", device(vendor: 0x1532, product: 0x00c1, name: "",
                                                    page: 0xff00, usage: 1, interface: 0)))
+        cases.append(("razer cobra hyperspeed", device(vendor: 0x1532, product: 0x00db, name: "",
+                                                       page: 0x0001, usage: 2, interface: 0)))
         cases.append(("razer mini layout", device(vendor: 0x1532, product: 0x0271, name: "",
                                                   page: 0xff00, usage: 1, interface: 3)))
         cases.append(("razer wrong interface", device(vendor: 0x1532, product: 0x025c, name: "",
@@ -219,6 +221,7 @@ final class RegistryDecisionTests: XCTestCase {
         ("steelseries unknown pid", "nil", nil, nil, nil, nil, nil),
         ("razer blackwidow", "razer", "Razer BlackWidow V3 Pro", "Keyboard", 159, nil, nil),
         ("razer viper v3 pro", "razer", "Razer Viper V3 Pro", "Mouse", 31, nil, nil),
+        ("razer cobra hyperspeed", "razer", "Razer Cobra HyperSpeed", "Mouse", 31, nil, nil),
         ("razer mini layout", "razer", "Razer BlackWidow V3 Mini HyperSpeed", "Keyboard", 159, nil, nil),
         ("razer wrong interface", "nil", nil, nil, nil, nil, nil),
         ("razer unknown pid", "nil", nil, nil, nil, nil, nil),

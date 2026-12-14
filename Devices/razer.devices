@@ -146,6 +146,15 @@ Category               = Mouse
 Transaction            = 0x1f
 Verified               = code:ReceiverTable.razerProfile table
 
+[razer.cobra-hyperspeed]
+MatchUsb               = 1532:00db
+MatchInterface         = 0
+Protocol               = razer
+Name                   = Razer Cobra HyperSpeed
+Category               = Mouse
+Transaction            = 0x1f
+Verified               = code:OpenRazer Razer Cobra HyperSpeed (1532:00db, iface 0, 90B feature report)
+
 [razer.viper-mini-signature-edition]
 MatchUsb               = 1532:009f
 MatchInterface         = 0
