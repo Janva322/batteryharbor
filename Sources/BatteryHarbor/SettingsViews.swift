@@ -678,7 +678,7 @@ struct HarborGeneralPage: View {
             HarborSettingsSectionLabel(title: "菜单栏")
             HarborSettingsGroup {
                 HarborSettingsRow(title: "菜单栏图标",
-                                  help: "可选黑白、彩色或仿系统样式的本机电量图标。非本机样式下有在线设备低于 20% 时会显示警示。") {
+                                  help: "黑白和彩色图标会提示在线设备电量低于 20%。本机电量显示 Mac 电池百分比，无内置电池时使用黑白图标。") {
                     HarborSegmented(items: MenuBarIconStyle.allCases,
                                     selection: Binding(get: { store.menuBarIconStyle },
                                                        set: { store.setMenuBarIconStyle($0) }),
@@ -1004,7 +1004,7 @@ struct HarborGeneralPage: View {
             HarborSettingsSectionLabel(title: "权限")
             HarborSettingsGroup {
                 permissionRow(title: "蓝牙", detail: nil,
-                              help: "读取蓝牙设备的电量，不影响 2.4G 读取。系统在第一次需要时才会询问。",
+                              help: "读取低功耗蓝牙设备的电量。系统在第一次需要时才会询问。",
                               symbol: "bluetooth", status: bluetooth.badge, tint: bluetooth.tint) {
                     if let action = bluetooth.action {
                         HarborBluetoothActionButton(action: action, palette: appearance.palette) { store.activateBluetooth() }
@@ -1033,7 +1033,7 @@ struct HarborGeneralPage: View {
         // the app is still refused, and only the reset button explains the discrepancy.
         let detail = needsReset ? "系统设置里已打开？那条授权属于另一个版本签名，重置后重新请求一次。" : nil
         return permissionRow(title: "输入监控", detail: detail,
-                             help: "读取 2.4G 接收器里的设备电量。只在本机读取，不联网；不影响蓝牙读取。",
+                             help: "读取 2.4G 接收器和经典蓝牙设备的 HID 电量。低功耗蓝牙读取无需此权限。",
                              symbol: badge.symbol,
                              status: badge.text, tint: badge.tint) {
             switch state {

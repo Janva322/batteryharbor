@@ -53,7 +53,7 @@
 **电量**
 
 - **2.4G 外设**：枚举 USB HID 接收器，按 VID/PID、接口号、Usage Page 与报告描述符匹配协议，只发只读查询。
-- **蓝牙外设与耳机**：蓝牙配件可通过 BLE Battery Service（`0x180F / 0x2A19`）报告电量。已连接的耳机缺少常规读数时，可从 macOS 配件电量读取一个百分比。AirPods 和支持的 Beats 耳机结合 macOS 读数与已配对设备的邻近广播，显示左耳、右耳和充电盒电量及充电状态。广播读数在 15 分钟内视为当前值，之后最多保留 7 天并标注「上次读数」。
+- **蓝牙外设与耳机**：蓝牙配件可通过 BLE Battery Service（`0x180F / 0x2A19`）报告电量。部分经典蓝牙键鼠可通过标准 HID 电量字段读取。已连接的耳机缺少常规读数时，可从 macOS 配件电量读取一个百分比。AirPods 和支持的 Beats 耳机结合 macOS 读数与已配对设备的邻近广播，显示左耳、右耳和充电盒电量及充电状态。广播读数在 15 分钟内视为当前值，之后最多保留 7 天并标注「上次读数」。
 - **iPhone、iPad 与 Apple Watch**：本机已知的 iPhone 和 iPad 可在附近通过蓝牙读取电量。应用内置的 libimobiledevice 可通过 USB 或已配对的 Wi-Fi 连接读取电量与充电状态。Apple Watch 通过配对的 iPhone 读取，设备行会标明来源。两条路径自动启用。首次 USB 连接时在设备上确认「信任」。失联后的读数最多保留 24 小时。
 - **剩余续航预估** — 蓝牙和 2.4G 外设共用同一套续航估算。支持的设备优先显示硬件报告的时间。新连接的常见外设先显示同类参考范围，再用本机实际放电记录校准。菜单栏、设备列表和卡片同步显示结果。
 - **系统电量映射**：每台 2.4G 设备行尾一枚状态徽标，右键菜单切换，把读数发布到 macOS 配件电源列表。
@@ -252,7 +252,7 @@ CODE_SIGN_IDENTITY=- RELEASE=1 ./package-swift.sh release
 ## 第一次启动
 
 1. 应用驻留菜单栏，首次启动会打开概览；关闭主窗口后，可点菜单栏图标打开面板。没有当前电量时显示「暂无电量读数」，缓存和显示器不计入平均电量。
-2. **按需授权**：已识别的 2.4G 接收器读取电量前需要「输入监控」；蓝牙电量首次使用时单独允许「蓝牙」。只用其中一项，不用给另一项授权。「辅助功能」仅用于已启用的显示器媒体键转发；手动调亮度或音量不需要它。可在「通用设置 → 权限」查看状态。
+2. **按需授权**：已识别的 2.4G 接收器和经典蓝牙 HID 电量读取需要「输入监控」。低功耗蓝牙电量读取单独使用「蓝牙」权限。「辅助功能」仅用于已启用的显示器媒体键转发；手动调亮度或音量不需要它。可在「通用设置 → 权限」查看状态。
 3. 想让 2.4G 电量出现在系统电池菜单，打开设备的 **映射** 开关。菜单栏选了「仅在线」时，可临时查看隐藏记录，关闭面板后恢复原筛选。
 4. 显示器要在 OSD 菜单启用 **DDC/CI**，优先直连 HDMI / DisplayPort / USB-C。亮度和音量各自确认读数，只有对应控件可用时才显示滑块数值。
 5. 要用媒体键，打开显示器的 **媒体键与亮度同步**，再点「授权快捷键…」授予辅助功能权限。
@@ -269,7 +269,7 @@ CODE_SIGN_IDENTITY=- RELEASE=1 ./package-swift.sh release
 
 | 权限 | 何时需要 | 用途 |
 | --- | --- | --- |
-| 输入监控 | 首次读取 2.4G 接收器 | 打开 HID 接口、接收厂商回复 |
+| 输入监控 | 读取 2.4G 接收器或经典蓝牙 HID 电量 | 查询接收器或读取标准 HID 电量字段 |
 | 辅助功能 / 设备控制 | 显示器媒体键映射 | 安装 `CGEvent` 监听并转发亮度 / 音量 / 静音 |
 | 蓝牙 | 扫描 BLE 电量 | 读取 Battery Service |
 | 通知 | 开启「低电量通知」时 | 通过 macOS 通知中心提醒低于阈值的在线设备 |
@@ -294,7 +294,7 @@ CODE_SIGN_IDENTITY=- RELEASE=1 ./package-swift.sh release
 | Logitech HID++ 2.0 | LIGHTSPEED / Unifying / Bolt；PRO X Wireless、G304、G502、MX Keys、MX Master 等 |
 | Compx | ATK / VXE、Pulsar、VGN Dragonfly、Teevolution、Corsair SABRE v2 PRO、Hitscan Hyperlight |
 | Evision 平台 | VGN S99、ATK V75X，及共用 `0x320F` 的 CIDOO / IQUNIX / Ajazz / EPOMAKER |
-| Razer HyperSpeed | 黑寡妇 V3/V4、噬魂金蝎 V2 Pro、毒蝰 V2/V3/V4、蝰蛇 V3/V4、巴塞利斯 V3、眼镜蛇 Pro |
+| Razer HyperSpeed | 黑寡妇 V3/V4、噬魂金蝎 V2 Pro、毒蝰 V2/V3/V4、蝰蛇 V3/V4、巴塞利斯 V3、眼镜蛇 Pro / HyperSpeed |
 | SteelSeries | Aerox 3 / 5 / 9 Wireless、Prime 系列 |
 | Keychron | Link dongle（K3 Max 实测仅状态，无电量）、Ultra-Link 8K |
 | PMO / WOBKEY | PMO80（`36b0:3002`，PMO HUB `0xAA/0x10/0x30/0x11`） |
@@ -314,7 +314,7 @@ CODE_SIGN_IDENTITY=- RELEASE=1 ./package-swift.sh release
 
 **同品牌不等于全系兼容**：ATK V75X 的 31 字节帧、VGN Dragonfly / VXE R1 等目前只有代码 + 测试，没有实机。
 
-**还没覆盖**：QMK 系 2.4G 键盘（NuPhy / iQunix / Akko / Ducky / Varmilo / MelGeek）、Corsair Slipstream、HyperX，以及各厂 2.4G 手柄与飞行摇杆。蓝牙盲区是 BT Classic 键鼠、不暴露 `0x180F` 的游戏外设、已配对但未连接的设备。完整清单见[盲区表](docs/COMPATIBILITY.md#5-已知不支持与盲区)。
+**还没覆盖**：QMK 系 2.4G 键盘（NuPhy / iQunix / Akko / Ducky / Varmilo / MelGeek）、Corsair Slipstream、HyperX，以及各厂 2.4G 手柄与飞行摇杆。蓝牙盲区包括没有标准 HID 电量字段的经典蓝牙键鼠、不暴露 `0x180F` 的低功耗蓝牙游戏外设、已配对但未连接的设备。完整清单见[盲区表](docs/COMPATIBILITY.md#5-已知不支持与盲区)。
 
 ## 命令行
 

@@ -55,7 +55,7 @@ struct PanelMetrics {
         let savedScope = store.panelScope
         self.savedScope = savedScope
         showsOfflineRecords = savedScope == .online && store.panelShowsOfflineRecords
-        needsReadAuthorization = store.needsReadAuthorization
+        needsReadAuthorization = store.needsReadAuthorization || store.needsClassicHIDAuthorization
         needsShortcutAuthorization = store.needsShortcutAuthorization
         showsUpdateStrip = updateStore?.showsPanelStrip ?? false
     }

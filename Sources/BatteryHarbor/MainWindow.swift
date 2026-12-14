@@ -652,7 +652,7 @@ struct HarborBluetoothFeature {
         switch state {
         case .notDetermined:
             return Self(badge: "尚未授权",
-                        notice: Notice(title: "蓝牙尚未授权", detail: "用于读取蓝牙设备的电量。"),
+                        notice: Notice(title: "蓝牙尚未授权", detail: "用于读取低功耗蓝牙设备的电量。"),
                         action: .activate)
         case .denied:
             return Self(badge: "已拒绝", tint: .harborAmberText,
@@ -661,7 +661,7 @@ struct HarborBluetoothFeature {
                         action: .privacySettings)
         case .restricted:
             return Self(badge: "受系统限制", tint: .harborAmberText,
-                        notice: Notice(title: "蓝牙访问受系统限制", detail: "系统当前不允许读取蓝牙设备电量。"))
+                        notice: Notice(title: "蓝牙访问受系统限制", detail: "系统当前不允许读取低功耗蓝牙设备电量。"))
         case .poweredOff:
             return Self(badge: "蓝牙已关闭",
                         notice: Notice(title: "蓝牙已关闭", detail: "打开蓝牙后即可重新读取电量。"),
@@ -720,15 +720,17 @@ private struct HarborInputMonitoringNotice: View {
     @ObservedObject var store: DeviceStore
     let palette: ThemePalette
 
+    var classicHID = false
+
     var body: some View {
-        if store.needsReadAuthorization {
+        if classicHID ? store.needsClassicHIDAuthorization : store.needsReadAuthorization {
             let denied = store.inputMonitoringState == .denied
             let needsReset = store.readAuthorizationNeedsReset
             HarborFeatureNotice(symbol: "exclamationmark.shield", tint: .harborAmberText,
-                                title: denied ? "输入监控授权被拒绝" : "2.4G 电量读取需要输入监控权限",
+                                title: denied ? "输入监控授权被拒绝" : "读取设备电量需要输入监控权限",
                                 detail: needsReset
                                     ? "系统设置里已打开开关仍未生效？重置后重新请求一次授权。"
-                                    : "仅用于读取 2.4G 接收器电量。") {
+                                    : "用于读取 2.4G 接收器和经典蓝牙设备的 HID 电量。") {
                 if needsReset {
                     HarborNextStepButton(title: "重置并重新授权", palette: palette) { store.resetReadAuthorization() }
                 } else if denied {
@@ -805,13 +807,17 @@ struct HarborOverviewPage: View {
     @ViewBuilder
     private var bluetoothSection: some View {
         let feature = HarborBluetoothFeature.presentation(for: store.bluetoothScanState)
+        let canRefresh = store.bluetoothScanState == .ready || store.bluetooth.contains { $0.classicHIDAccess == true }
         if !store.bluetooth.isEmpty || feature.notice != nil {
             HarborSectionHeader("蓝牙设备", count: store.bluetooth.isEmpty ? nil : store.bluetooth.count) {
                 HarborSectionActionButton(symbol: "arrow.clockwise",
                                           help: "重新读取蓝牙设备电量",
                                           rotates: true) { store.refreshBluetooth() }
-                    .disabled(store.bluetoothScanState != .ready)
-                    .opacity(store.bluetoothScanState == .ready ? 1 : 0.42)
+                    .disabled(!canRefresh)
+                    .opacity(canRefresh ? 1 : 0.42)
+            }
+            if !store.needsReadAuthorization {
+                HarborInputMonitoringNotice(store: store, palette: appearance.palette, classicHID: true)
             }
             HarborBluetoothNotice(store: store, palette: appearance.palette, feature: feature)
             if !store.bluetooth.isEmpty {
@@ -885,6 +891,7 @@ struct HarborDeviceGroupPage: View {
         case .wireless:
             HarborInputMonitoringNotice(store: store, palette: palette)
         case .bluetooth:
+            HarborInputMonitoringNotice(store: store, palette: palette, classicHID: true)
             HarborBluetoothNotice(store: store, palette: palette,
                                   feature: HarborBluetoothFeature.presentation(for: store.bluetoothScanState))
         case .display:
@@ -894,6 +901,8 @@ struct HarborDeviceGroupPage: View {
                 $0.wirelessReadIssue == .inputMonitoringRequired || $0.wirelessReadIssue == .inputMonitoringDenied
             }) {
                 HarborInputMonitoringNotice(store: store, palette: palette)
+            } else if devices.contains(where: { $0.connected && $0.classicHIDAccess == false }) {
+                HarborInputMonitoringNotice(store: store, palette: palette, classicHID: true)
             }
             if devices.contains(where: \.isBluetooth) {
                 HarborBluetoothNotice(store: store, palette: palette,

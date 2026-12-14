@@ -53,7 +53,7 @@ Three shortcuts:
 **Batteries**
 
 - **2.4 GHz peripherals** — enumerates USB HID receivers and matches a protocol by VID/PID, interface number, Usage Page and report-descriptor shape. Read-only queries only.
-- **Bluetooth peripherals and headsets** — accessories can report battery levels through the BLE Battery Service (`0x180F / 0x2A19`). When regular readings are unavailable, connected headsets can show a single level from macOS accessory power. AirPods and supported Beats models combine macOS readings with proximity advertisements from paired devices to show individual earbud and case levels and charging states. Advertisement readings are current for 15 minutes and stay visible as “last reading” for up to seven days.
+- **Bluetooth peripherals and headsets** — accessories can report battery levels through the BLE Battery Service (`0x180F / 0x2A19`). Some Bluetooth Classic keyboards and mice expose a standard HID battery field instead. When regular readings are unavailable, connected headsets can show a single level from macOS accessory power. AirPods and supported Beats models combine macOS readings with proximity advertisements from paired devices to show individual earbud and case levels and charging states. Advertisement readings are current for 15 minutes and stay visible as “last reading” for up to seven days.
 - **iPhone, iPad and Apple Watch** — an iPhone or iPad already known to this Mac can report its level over Bluetooth while nearby. The bundled libimobiledevice reads battery level and charging state over USB or a paired Wi-Fi connection. Apple Watch readings come through its paired iPhone, which is named in the device row. Both sources start automatically. Choose Trust on the first USB connection. Last readings are kept for up to 24 hours after a connection drops.
 - **Estimated runtime** — Bluetooth and 2.4 GHz peripherals use the same estimate. Supported devices supply their own remaining time. Recognized accessories start with a typical range, then learn from discharge observed on this Mac. The menu panel, list and cards share the result.
 - **System battery mapping** — each 2.4 GHz row carries a status badge; the context menu toggles it, publishing the reading to the macOS accessory power list.
@@ -251,7 +251,7 @@ The [macOS Release Candidate](<.github/workflows/release-candidate.yml>) workflo
 ## First launch
 
 1. The app lives in the menu bar and opens the overview on first launch. Close the main window and the menu bar icon opens the panel. With no current readings it shows "no readings yet"; cached values and displays are excluded from the average.
-2. **Ask for permissions only when needed** — reading a recognised 2.4 GHz receiver needs Input Monitoring; Bluetooth batteries ask for Bluetooth separately. You never need both. Accessibility is only used for display media-key forwarding; adjusting brightness or volume by hand does not need it. Check state under General settings → Permissions.
+2. **Ask for permissions only when needed** — 2.4 GHz receivers and Bluetooth Classic HID battery readings use Input Monitoring. Bluetooth Low Energy readings use the separate Bluetooth permission. Accessibility is only used for display media-key forwarding; adjusting brightness or volume by hand does not need it. Check state under General settings → Permissions.
 3. To get 2.4 GHz levels into the system battery menu, turn on **mapping** for that device. When the menu bar is filtered to "online only", hidden records can be shown temporarily; the filter is restored when the panel closes.
 4. Displays need **DDC/CI** enabled in their OSD menu, and are happiest on a direct HDMI / DisplayPort / USB-C connection. Brightness and volume are confirmed separately, and a slider only shows a value when its control is available.
 5. For media keys, enable **media keys and brightness sync** on the display, then press "Authorize shortcuts…" to grant Accessibility.
@@ -268,7 +268,7 @@ Permission state can be inspected without prompting:
 
 | Permission | When it is needed | What it is for |
 | --- | --- | --- |
-| Input Monitoring | First read of a 2.4 GHz receiver | Opening the HID interface and receiving vendor replies |
+| Input Monitoring | 2.4 GHz receivers and Bluetooth Classic HID devices | Querying a receiver or reading its standard HID battery field |
 | Accessibility / Device control | Display media-key mapping | Installing a `CGEvent` tap and forwarding brightness / volume / mute |
 | Bluetooth | Scanning BLE batteries | Reading the Battery Service |
 | Notifications | Turning on low-battery notifications | Delivering local alerts through Notification Center |
@@ -287,7 +287,7 @@ Tested so far: Logitech PRO X Wireless / G304 / MX Master 3S, ATK A9 Pro, VGN S9
 Known blind spots:
 
 - QMK-family 2.4 GHz keyboards (NuPhy / iQunix / Akko / Ducky / Varmilo / MelGeek), Corsair Slipstream, HyperX, and 2.4 GHz gamepads or flight sticks.
-- Bluetooth Classic mice and keyboards, and BLE peripherals that do not expose `0x180F`.
+- Bluetooth Classic mice and keyboards without a standard HID battery field, and BLE peripherals that do not expose `0x180F`.
 - Devices that are paired but not connected.
 - DDC on Intel Macs, and usually through docks, KVMs or DisplayLink.
 - macOS 14 has not been tested on real hardware.
@@ -301,7 +301,7 @@ Known blind spots:
 | Logitech HID++ 2.0 | LIGHTSPEED / Unifying / Bolt; PRO X Wireless, G304, G502, MX Keys, MX Master and more |
 | Compx | ATK / VXE, Pulsar, VGN Dragonfly, Teevolution, Corsair SABRE v2 PRO, Hitscan Hyperlight |
 | Evision platform | VGN S99, ATK V75X, and CIDOO / IQUNIX / Ajazz / EPOMAKER sharing `0x320F` |
-| Razer HyperSpeed | BlackWidow V3/V4, DeathStalker V2 Pro, Viper V2/V3/V4, DeathAdder V3/V4, Basilisk V3, Cobra Pro |
+| Razer HyperSpeed | BlackWidow V3/V4, DeathStalker V2 Pro, Viper V2/V3/V4, DeathAdder V3/V4, Basilisk V3, Cobra Pro / HyperSpeed |
 | SteelSeries | Aerox 3 / 5 / 9 Wireless, Prime series |
 | Keychron | Link dongle (K3 Max reports link state only, no battery), Ultra-Link 8K |
 | PMO / WOBKEY | PMO80 (`36b0:3002`, PMO HUB `0xAA/0x10/0x30/0x11`) |
